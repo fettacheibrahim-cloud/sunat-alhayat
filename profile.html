@@ -324,6 +324,7 @@
       e.preventDefault();
       if (!isAdult($('birth_date').value)) { msg('يجب أن يكون عمرك 18 سنة فأكثر', 'error'); return; }
       const btn = $('save'); btn.disabled = true;
+      const wasNew = !exists;
       const row = {}; fields.forEach(k => { row[k] = $(k).value.trim() || null; });
       if (row.height_cm != null) row.height_cm = parseInt(row.height_cm, 10) || null;
       row.photo_visible_to_matches = $('photo_visible_to_matches').checked;
@@ -340,6 +341,12 @@
       if (status === 'approved') msg('تم الحفظ ✓ — حسابك مقبول، يمكنك الآن تصفّح الأعضاء.', 'ok');
       else if (status === 'pending') msg('تم الحفظ ✓ — ملفك قيد المراجعة اليدوية. للقبول الفوري: أكمل كل الحقول، واكتب نبذة (30 حرفاً فأكثر) دون أرقام هاتف أو روابط أو حسابات تواصل.', 'ok');
       else msg('تم الحفظ ✓', 'ok');
+      // أول حفظ بعد التسجيل: نعود إلى الصفحة الرئيسية للوحة العضو
+      if (wasNew) {
+        msg('تم الحفظ ✓ — جارٍ نقلك إلى الصفحة الرئيسية…', 'ok');
+        btn.disabled = true;
+        setTimeout(() => { location.href = 'home.html'; }, 1400);
+      }
     };
 
     // زر اختبار الإشعارات: يظهر بعد منح إذن الإشعارات
