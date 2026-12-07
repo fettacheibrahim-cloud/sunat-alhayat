@@ -11,8 +11,7 @@ jobs:
     steps:
       - name: Ping Supabase
         run: |
-          echo "key length: ${#KEY}"
-          code=$(curl -sS -o out.txt -w "%{http_code}" "https://yepoakpeqonheksryalx.supabase.co/rest/v1/profiles?select=id&limit=1" -H "apikey: $KEY" -H "Authorization: Bearer $KEY")
+          code=$(curl -sS -o out.txt -w "%{http_code}" -X POST "https://yepoakpeqonheksryalx.supabase.co/rest/v1/rpc/keepalive" -H "apikey: $KEY" -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" -d '{}')
           echo "HTTP $code"
-          head -c 300 out.txt
+          head -c 200 out.txt
           test "$code" -lt 400
