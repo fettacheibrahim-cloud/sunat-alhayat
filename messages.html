@@ -256,11 +256,14 @@
         b.className = 'conv';
         const av = document.createElement('div'); av.className = 'av'; av.textContent = name.charAt(0).toUpperCase();
         if (photos[other]) {
-          sb.storage.from('photos').createSignedUrl(photos[other], 3600).then(r => {
-            if (r.error || !r.data) return;
+          const full = photos[other], thumb = full.replace(/[^\/]+$/, 'thumb.jpg');
+          const load = (path, fallback) => sb.storage.from('photos').createSignedUrl(path, 3600).then(r => {
+            if (r.error || !r.data) { if (fallback) load(full, false); return; }
             const i = document.createElement('img'); i.src = r.data.signedUrl;
             i.onload = () => { av.textContent = ''; av.appendChild(i); };
+            i.onerror = () => { if (fallback) load(full, false); };
           });
+          load(thumb, true);
         }
         if (seen[other] && Date.now() - new Date(seen[other]).getTime() < 10 * 60 * 1000) { const dot = document.createElement('span'); dot.className = 'on'; av.appendChild(dot); }
         const col = document.createElement('div'); col.className = 'col';
