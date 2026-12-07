@@ -216,17 +216,18 @@
       $('phNote').textContent = exists ? 'صورة واضحة لوجهك، يتم تصغيرها تلقائياً.' : 'احفظ ملفك أولاً ثم أضف الصورة.';
     }
 
-    function resize(file) {
+    function resize(file, max, q) {
+      max = max || 800; q = q || 0.85;
       return new Promise((resolve, reject) => {
         const url = URL.createObjectURL(file);
         const img = new Image();
         img.onload = () => {
-          const s = Math.min(1, 800 / Math.max(img.width, img.height));
+          const s = Math.min(1, max / Math.max(img.width, img.height));
           const c = document.createElement('canvas');
           c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
           c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
           URL.revokeObjectURL(url);
-          c.toBlob(b => b ? resolve(b) : reject(new Error('تعذّر تصغير الصورة')), 'image/jpeg', 0.85);
+          c.toBlob(b => b ? resolve(b) : reject(new Error('تعذّر تصغير الصورة')), 'image/jpeg', q);
         };
         img.onerror = () => reject(new Error('تعذّر قراءة الصورة، جرّب صورة JPG أو PNG'));
         img.src = url;
@@ -247,6 +248,7 @@
         const path = uid + '/avatar.jpg';
         const up = await sb.storage.from('photos').upload(path, blob, { upsert: true, contentType: 'image/jpeg' });
         if (up.error) throw new Error('التخزين: ' + up.error.message);
+        try { const tb = await resize(f, 240, 0.8); await sb.storage.from('photos').upload(uid + '/thumb.jpg', tb, { upsert: true, contentType: 'image/jpeg' }); } catch (e) {}
         const r = await sb.from('profiles').update({ photo_path: path }).eq('id', uid);
         if (r.error) throw new Error('الملف: ' + r.error.message);
         photoPath = path; await showPhoto(); updateMeter(); msg('تم رفع الصورة ✓', 'ok');
