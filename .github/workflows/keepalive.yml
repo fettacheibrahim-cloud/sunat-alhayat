@@ -6,10 +6,13 @@ on:
 jobs:
   ping:
     runs-on: ubuntu-latest
+    env:
+      KEY: ${{ secrets.SUPABASE_ANON }}
     steps:
       - name: Ping Supabase
         run: |
-          curl -fsS "https://yepoakpeqonheksryalx.supabase.co/rest/v1/profiles?select=id&limit=1" \
-            -H "apikey: ${{ secrets.SUPABASE_ANON }}" \
-            -H "Authorization: Bearer ${{ secrets.SUPABASE_ANON }}" \
-            -o /dev/null && echo ok
+          echo "key length: ${#KEY}"
+          code=$(curl -sS -o out.txt -w "%{http_code}" "https://yepoakpeqonheksryalx.supabase.co/rest/v1/profiles?select=id&limit=1" -H "apikey: $KEY" -H "Authorization: Bearer $KEY")
+          echo "HTTP $code"
+          head -c 300 out.txt
+          test "$code" -lt 400
