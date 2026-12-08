@@ -410,3 +410,33 @@ async function logout() {
   poll();
   setInterval(poll, 15000);
 })();
+
+/* عدّاد مسار التسجيل: بلا بيانات شخصية. معرّف عشوائي مجهول + المصدر فقط */
+(function () {
+  try {
+    var page = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
+    var step = (page === 'index.html' || page === '') ? 'visit' : page === 'auth.html' ? 'auth_open' : null;
+    if (!step) return;
+    try { if (sessionStorage.getItem('fn_' + step)) return; sessionStorage.setItem('fn_' + step, '1'); } catch (e) {}
+    if (step === 'visit') { // لا نحسب الأعضاء المسجّلين دخولهم
+      for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (/^sb-.*-auth-token$/.test(k)) return; }
+    }
+    var sid = ''; try { sid = localStorage.getItem('fid') || ''; } catch (e) {}
+    if (!/^[a-z0-9]{8,40}$/.test(sid)) {
+      sid = ''; var ch = 'abcdefghijklmnopqrstuvwxyz0123456789';
+      for (var j = 0; j < 16; j++) sid += ch[Math.floor(Math.random() * ch.length)];
+      try { localStorage.setItem('fid', sid); } catch (e) {}
+    }
+    var q = new URLSearchParams(location.search);
+    var src = (q.get('src') || q.get('utm_source') || '').toLowerCase().replace(/[^a-z0-9._-]/g, '').slice(0, 30);
+    if (!src && document.referrer) {
+      var h = ''; try { h = new URL(document.referrer).hostname.toLowerCase(); } catch (e) {}
+      if (h && h !== location.hostname) {
+        src = /tiktok/.test(h) ? 'tiktok' : /facebook|fb\.com|fb\.me/.test(h) ? 'facebook' : /instagram/.test(h) ? 'instagram'
+          : /google/.test(h) ? 'google' : /whatsapp|wa\.me/.test(h) ? 'whatsapp' : /^t\.co$|twitter|x\.com/.test(h) ? 'twitter'
+          : h.replace(/^www\./, '').slice(0, 30);
+      }
+    }
+    Promise.resolve(window.sb.rpc('track_event', { p_sid: sid, p_step: step, p_src: src || null })).catch(function () {});
+  } catch (e) {}
+})();
