@@ -29,6 +29,8 @@
     .tag.approved{background:#dff3e3;color:#1f6b33}
     .tag.suspended{background:#fbdcdc;color:#9b1c1c}
     .tag.pending{background:#fff1cc;color:#5c4400}
+    .fnp{border:1px solid var(--line);background:#fff;border-radius:999px;padding:3px 12px;font-size:13px;cursor:pointer}.fnp.on{background:#0f4640;color:#fff}
+    .fnr{display:flex;justify-content:space-between;border-bottom:1px dashed var(--line)}
     .lg{display:flex;justify-content:space-between;gap:10px;padding:10px 12px;margin:6px 0;background:#fff;border:1px solid var(--line);border-radius:12px;font-size:14px}
     .lg small{margin:0;white-space:nowrap}
   </style>
@@ -42,6 +44,11 @@
       <div class="stat"><b id="s_approved">-</b><span>أعضاء</span></div>
       <div class="stat"><b id="s_msgs">-</b><span>رسائل</span></div>
       <div class="stat"><b id="s_reports">-</b><span>بلاغات</span></div>
+    </div>
+    <div class="stat" id="fnBox" style="margin:12px 0;text-align:right;padding:14px">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:16px">📈 مسار التسجيل</b>
+        <span><button type="button" class="fnp on" data-d="7">7 أيام</button> <button type="button" class="fnp" data-d="30">30 يوماً</button></span></div>
+      <div id="fnBody" style="margin-top:10px;font-size:14px;line-height:2">...</div>
     </div>
     <input id="q" class="srch" type="search" placeholder="🔍 ابحث بالاسم أو المدينة أو البلد أو البريد" autocomplete="off">
     <div class="tabs" id="tabs">
@@ -344,12 +351,30 @@
       }, 350);
     };
 
+
+    async function loadFunnel(days) {
+      const body = document.getElementById('fnBody');
+      document.querySelectorAll('.fnp').forEach(b => b.classList.toggle('on', +b.dataset.d === days));
+      const { data, error } = await sb.rpc('admin_funnel', { p_days: days });
+      if (error || !data) { body.textContent = 'لم يُفعَّل العدّاد بعد (شغّل ملف SQL).'; return; }
+      const pct = (a, b) => b ? ' (' + Math.round(a * 100 / b) + '%)' : '';
+      const row = (t, n, p) => '<div class="fnr"><span>' + t + '</span><b>' + n + (p || '') + '</b></div>';
+      let h = row('👀 زوّار الصفحة الرئيسية', data.visits)
+        + row('🚪 فتحوا صفحة التسجيل', data.auth_open, pct(data.auth_open, data.visits))
+        + row('📝 أنشأوا حساباً', data.signups, pct(data.signups, data.auth_open))
+        + row('👤 أكملوا ملفاً', data.profiles, pct(data.profiles, data.signups))
+        + row('📷 أضافوا صورة', data.with_photo, pct(data.with_photo, data.profiles));
+      if ((data.by_src || []).length) h += '<div style="margin-top:8px"><b>مصادر الزوّار:</b></div>' + data.by_src.map(x => row(String(x.src).replace(/[<>&"]/g, ''), x.n)).join('');
+      body.innerHTML = h;
+    }
+    document.querySelectorAll('.fnp').forEach(b => b.onclick = () => loadFunnel(+b.dataset.d));
     (async () => {
       const s = await getSession();
       if (!s) { location.href = 'auth.html'; return; }
       const { data } = await sb.from('profiles').select('is_admin').eq('id', s.user.id).maybeSingle();
       if (!data || !data.is_admin) { document.querySelector('main').innerHTML = '<h1>غير مصرّح</h1><p>هذه الصفحة للإدارة فقط.</p>'; return; }
       loadAll();
+      loadFunnel(7);
     })();
   </script>
 </body>
