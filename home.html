@@ -181,6 +181,14 @@
         list.sort((x, y) => ((y._c ? y._c.pct : -1) - (x._c ? x._c.pct : -1)));
         const top = list.slice(0, 4);
         if (top.length) { top.forEach(p => $('mgrid').appendChild(mini(p))); $('sugg').style.display = 'block'; }
+        else {
+          const m = el('p', 'hint', 'لا توجد اقتراحات جديدة الآن. الموقع ما زال في بدايته، وكلما انضم أعضاء جدد ظهروا لك هنا. ساعدنا بدعوة صديق أو قريبة تبحث عن الزواج.');
+          m.style.gridColumn = '1 / -1';
+          $('mgrid').appendChild(m);
+          const go = el('a', 'btn gold', 'ادعُ صديقاً الآن'); go.href = '#inv'; go.style.marginTop = '10px';
+          $('mgrid').appendChild(go);
+          $('sugg').style.display = 'block';
+        }
       } catch (e) {}
     })();
   </script>
