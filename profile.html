@@ -52,6 +52,10 @@
       <input id="photo_visible_to_matches" type="checkbox">
       <label for="photo_visible_to_matches" style="margin:0;font-weight:500">أظهر صورتي للطرف الآخر بعد قبول الاهتمام</label>
     </div>
+    <div class="chk">
+      <input id="email_notify" type="checkbox" checked>
+      <label for="email_notify" style="margin:0;font-weight:500">أرسل لي تنبيهاً بالبريد عند وجود رسائل أو اهتمام ينتظرني (مرة كل يومين كحدّ أقصى)</label>
+    </div>
 
     <form id="form" class="f">
       <div class="sect"><h3><i>🪪</i>المعلومات الأساسية</h3>
@@ -299,6 +303,12 @@
       photoPath = null; showPhoto(); updateMeter(); msg('تم حذف الصورة', 'ok');
     };
 
+    $('email_notify').onchange = async e => {
+      if (!uid) return;
+      const r = await sb.from('profiles').update({ email_notify: e.target.checked }).eq('id', uid);
+      if (r.error) { e.target.checked = !e.target.checked; msg('تعذّر الحفظ: ' + r.error.message, 'error'); }
+      else msg(e.target.checked ? 'سنرسل لك تنبيهات البريد ✓' : 'أوقفنا تنبيهات البريد ✓', 'ok');
+    };
     $('photo_visible_to_matches').onchange = async e => {
       if (!exists) return;
       const r = await sb.from('profiles').update({ photo_visible_to_matches: e.target.checked }).eq('id', uid);
@@ -315,6 +325,7 @@
         exists = true;
         fields.forEach(k => { if (data[k] != null) $(k).value = data[k]; });
         $('photo_visible_to_matches').checked = !!data.photo_visible_to_matches;
+        $('email_notify').checked = data.email_notify !== false;
         photoPath = data.photo_path; setStatus(data.status, data.reject_reason);
       } else setStatus(null);
       enablePhoto(); showPhoto(); updateMeter();
